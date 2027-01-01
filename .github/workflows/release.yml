@@ -1,0 +1,128 @@
+name: Release to Maven Central
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to publish (e.g. v0.2.0)'
+        required: true
+        type: string
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Test, Sign & Publish to Maven Central
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Resolve and validate pom.xml version
+        id: meta
+        shell: bash
+        run: |
+          TAG_NAME="${{ inputs.tag || github.ref_name }}"
+          VERSION="${TAG_NAME#v}"
+          POM_VER="$(python3 -c 'import xml.etree.ElementTree as ET; r=ET.parse("pom.xml").getroot(); ns={"m":"http://maven.apache.org/POM/4.0.0"}; print(r.find("m:version", ns).text.strip())')"
+          if [[ "${POM_VER}" != "${VERSION}" ]]; then
+            echo "pom.xml version (${POM_VER}) != tag version (${VERSION})" >&2
+            exit 1
+          fi
+          echo "tag=${TAG_NAME}" >> "${GITHUB_OUTPUT}"
+          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+
+      - name: Setup Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+
+      - name: Run unit tests
+        run: mvn -B test
+
+      - name: Import GPG key & deploy to Maven Central Portal
+        shell: bash
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          MAVEN_GPG_PRIVATE_KEY_BASE64: ${{ secrets.MAVEN_GPG_PRIVATE_KEY_BASE64 }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          for var in MAVEN_CENTRAL_USERNAME MAVEN_CENTRAL_PASSWORD MAVEN_GPG_PRIVATE_KEY_BASE64 MAVEN_GPG_PASSPHRASE; do
+            if [[ -z "${!var:-}" ]]; then
+              echo "Missing required secret: ${var} in release environment" >&2
+              exit 1
+            fi
+          done
+
+          SECRETS_DIR="$(mktemp -d)"
+          trap 'rm -rf "${SECRETS_DIR}"' EXIT
+
+          export GNUPGHOME="${SECRETS_DIR}/gnupg"
+          mkdir -p "${GNUPGHOME}"
+          chmod 700 "${GNUPGHOME}"
+          echo "allow-loopback-pinentry" > "${GNUPGHOME}/gpg-agent.conf"
+          echo "pinentry-mode loopback" > "${GNUPGHOME}/gpg.conf"
+
+          printf '%s' "${MAVEN_GPG_PRIVATE_KEY_BASE64}" | base64 --decode > "${SECRETS_DIR}/gpg.key"
+          chmod 600 "${SECRETS_DIR}/gpg.key"
+          gpg --batch --import "${SECRETS_DIR}/gpg.key"
+          rm -f "${SECRETS_DIR}/gpg.key"
+
+          SETTINGS_XML="${SECRETS_DIR}/settings.xml"
+          python3 - "${SETTINGS_XML}" <<'PY'
+          import os, sys
+          from xml.sax.saxutils import escape
+
+          out_path = sys.argv[1]
+          xml = f"""<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0">
+            <servers>
+              <server>
+                <id>central</id>
+                <username>{escape(os.environ["MAVEN_CENTRAL_USERNAME"])}</username>
+                <password>{escape(os.environ["MAVEN_CENTRAL_PASSWORD"])}</password>
+              </server>
+            </servers>
+            <profiles>
+              <profile>
+                <id>osdk-gpg</id>
+                <activation><activeByDefault>true</activeByDefault></activation>
+                <properties>
+                  <gpg.passphrase>{escape(os.environ["MAVEN_GPG_PASSPHRASE"])}</gpg.passphrase>
+                </properties>
+              </profile>
+            </profiles>
+          </settings>
+          """
+          with open(out_path, "w", encoding="utf-8") as f:
+              f.write(xml)
+          os.chmod(out_path, 0o600)
+          PY
+
+          mvn -B -Prelease deploy -DskipTests -s "${SETTINGS_XML}"
+
+      - name: Create GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            echo "GitHub Release ${TAG} already exists."
+          else
+            gh release create "${TAG}" --title "${TAG}" --generate-notes
+          fi

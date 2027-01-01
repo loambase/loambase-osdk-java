@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: ['main']
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Maven Build, Test & Bytecode Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+
+      - name: Run Maven package & unit tests
+        run: mvn -B package
+
+      - name: Verify JVM bytecode compatibility targets (JDK 8 / JDK 17)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob, os, struct, zipfile
+
+          checks = [
+              ("loambase-osdk-runtime", 52),
+              ("loambase-osdk-spring-boot2-starter", 52),
+              ("loambase-osdk-spring-boot-starter", 61),
+          ]
+          for artifact, max_major in checks:
+              jars = [
+                  p for p in glob.glob(f"{artifact}/target/{artifact}-*.jar")
+                  if not p.endswith(("-sources.jar", "-javadoc.jar", "-tests.jar"))
+              ]
+              assert jars, f"Missing main JAR for {artifact}"
+              jar_path = jars[0]
+              count = 0
+              with zipfile.ZipFile(jar_path) as zf:
+                  for name in zf.namelist():
+                      if name.endswith(".class") and not name.startswith("META-INF/versions/"):
+                          data = zf.read(name)
+                          magic, _minor, major = struct.unpack(">IHH", data[:8])
+                          assert magic == 0xCAFEBABE, f"Invalid class header: {name}"
+                          assert major <= max_major, f"{artifact}:{name} major={major} > {max_major}"
+                          count += 1
+              assert count > 0, f"No classes found in {jar_path}"
+              print(f"[bytecode] OK {artifact} ({count} classes <= major {max_major})")
+          PY
