@@ -46,15 +46,11 @@ public class LoambaseOsdkAutoConfiguration {
             var oauth = properties.getOauth();
             String resolvedEndpoint = oauth.resolveTokenEndpoint(properties.getBaseUrl());
             if (resolvedEndpoint != null) {
-                String resolvedTenantId = (oauth.getTenantId() != null && !oauth.getTenantId().isBlank())
-                        ? oauth.getTenantId().trim()
-                        : properties.getTenantId();
                 return ServicePrincipalTokenProvider.builder()
                         .tokenEndpoint(resolvedEndpoint)
                         .clientId(oauth.getClientId())
                         .clientSecret(oauth.getClientSecret())
                         .scope(oauth.getScope())
-                        .tenantId(resolvedTenantId)
                         .refreshMarginSeconds(oauth.getRefreshMarginSeconds())
                         .formEncoded(oauth.isFormEncoded())
                         .transport(httpTransport)
@@ -78,7 +74,6 @@ public class LoambaseOsdkAutoConfiguration {
         var builder = LoambaseClient.builder()
                 .baseUrl(properties.getBaseUrl())
                 .workspaceId(properties.getWorkspaceId())
-                .tenantId(properties.getTenantId())
                 .transport(httpTransport);
         TokenProvider resolvedTokenProvider = tokenProvider.getIfAvailable();
         if (resolvedTokenProvider != null) {

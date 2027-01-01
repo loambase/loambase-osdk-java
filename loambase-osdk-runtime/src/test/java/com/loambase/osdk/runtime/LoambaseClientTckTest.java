@@ -110,7 +110,6 @@ class LoambaseClientTckTest {
                 .baseUrl(baseUrl)
                 .token(token)
                 .workspaceId("ws_tck_standard")
-                .tenantId("tenant-1")
                 .build();
     }
 
@@ -125,7 +124,7 @@ class LoambaseClientTckTest {
         Map<String, String> captured = LAST_HEADERS.get();
         assertEquals("Bearer valid-pat-token", captured.get("Authorization"));
         assertEquals("ws_tck_standard", captured.get("X-workspace-id"));
-        assertEquals("tenant-1", captured.get("X-tenant-id"));
+        assertNull(captured.get("X-tenant-id"));
 
         // 401 Unauthorized
         LoambaseClient invalidClient = newClient("invalid");

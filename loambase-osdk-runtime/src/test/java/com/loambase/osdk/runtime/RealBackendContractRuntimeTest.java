@@ -216,7 +216,6 @@ class RealBackendContractRuntimeTest {
                 .clientId("sp_real")
                 .clientSecret("sec_real")
                 .scope("ontology.read")
-                .tenantId("tenant-alpha")
                 .transport(stub)
                 .build();
 
@@ -224,7 +223,7 @@ class RealBackendContractRuntimeTest {
         assertEquals("jwt_real_1", provider.getToken());
         assertEquals("http://127.0.0.1:8080/api/v1/iam/oauth/token", capturedUrl.get());
         assertEquals("application/x-www-form-urlencoded", capturedHeaders.get().get("Content-Type"));
-        assertEquals("tenant-alpha", capturedHeaders.get().get("X-Tenant-Id"));
+        assertNull(capturedHeaders.get().get("X-Tenant-Id"));
         assertTrue(capturedBody.get().contains("grant_type=client_credentials"));
         assertTrue(capturedBody.get().contains("client_id=sp_real"));
         assertTrue(capturedBody.get().contains("client_secret=sec_real"));

@@ -25,7 +25,6 @@ LoambaseClient client = LoambaseClient.builder()
     .baseUrl("https://api.loambase.example.com")
     .token(System.getenv("LOAMBASE_TOKEN"))
     .workspaceId("ws_prod")
-    .tenantId("tenant_1")
     .build();
 
 PageResult<Map<String, Object>> page = client.rawObjectSet("tck_equipment")
@@ -39,16 +38,7 @@ PageResult<Map<String, Object>> page = client.rawObjectSet("tck_equipment")
 
 ## Spring Boot Configuration
 
-```yaml
-loambase:
-  osdk:
-    base-url: https://api.loambase.example.com
-    token: ${LOAMBASE_TOKEN}
-    workspace-id: ws_prod
-    tenant-id: tenant_1
-```
-
-Or using OAuth2 Service Principal (`client_credentials`):
+Recommended for production backend services (OAuth2 Service Principal `client_credentials` — no `X-Tenant-Id` required):
 
 ```yaml
 loambase:
@@ -56,9 +46,18 @@ loambase:
     base-url: https://api.loambase.example.com
     workspace-id: ws_prod
     oauth:
-      token-endpoint: https://api.loambase.example.com/oauth/token
       client-id: ${LOAMBASE_CLIENT_ID}
       client-secret: ${LOAMBASE_CLIENT_SECRET}
+```
+
+Or for local development using a short-lived Personal Access Token (PAT):
+
+```yaml
+loambase:
+  osdk:
+    base-url: https://api.loambase.example.com
+    token: ${LOAMBASE_TOKEN}
+    workspace-id: ws_prod
 ```
 
 ## Building & Testing

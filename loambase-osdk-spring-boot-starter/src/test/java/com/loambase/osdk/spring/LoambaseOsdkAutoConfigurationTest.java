@@ -30,8 +30,7 @@ class LoambaseOsdkAutoConfigurationTest {
                 .withPropertyValues(
                         "loambase.osdk.base-url=https://api.loambase.example.com/",
                         "loambase.osdk.token=pat_boot3_test",
-                        "loambase.osdk.workspace-id=ws_boot3",
-                        "loambase.osdk.tenant-id=tenant_boot3")
+                        "loambase.osdk.workspace-id=ws_boot3")
                 .run(context -> {
                     assertThat(context).hasSingleBean(LoambaseClient.class);
                     assertThat(context).hasSingleBean(HttpTransport.class);
@@ -41,7 +40,6 @@ class LoambaseOsdkAutoConfigurationTest {
                     LoambaseClient client = context.getBean(LoambaseClient.class);
                     assertThat(client.getBaseUrl()).isEqualTo("https://api.loambase.example.com");
                     assertThat(client.getWorkspaceId()).isEqualTo("ws_boot3");
-                    assertThat(client.getTenantId()).isEqualTo("tenant_boot3");
                 });
     }
 
@@ -50,7 +48,6 @@ class LoambaseOsdkAutoConfigurationTest {
         contextRunner
                 .withPropertyValues(
                         "loambase.osdk.base-url=https://api.loambase.example.com",
-                        "loambase.osdk.tenant-id=tenant_boot3",
                         "loambase.osdk.oauth.client-id=sp-id",
                         "loambase.osdk.oauth.client-secret=sp-secret")
                 .run(context -> {
@@ -58,7 +55,6 @@ class LoambaseOsdkAutoConfigurationTest {
                     assertThat(context.getBean(TokenProvider.class)).isInstanceOf(ServicePrincipalTokenProvider.class);
                     ServicePrincipalTokenProvider sp = (ServicePrincipalTokenProvider) context.getBean(TokenProvider.class);
                     assertThat(sp.getTokenEndpoint()).isEqualTo("https://api.loambase.example.com/api/v1/iam/oauth/token");
-                    assertThat(sp.getTenantId()).isEqualTo("tenant_boot3");
                     assertThat(sp.isFormEncoded()).isTrue();
                 });
     }

@@ -112,7 +112,6 @@ class Tier1AndTier2RuntimeTest {
                 .baseUrl(baseUrl)
                 .token("valid-pat-token")
                 .workspaceId("ws_tck_standard")
-                .tenantId("tenant-1")
                 .build();
     }
 

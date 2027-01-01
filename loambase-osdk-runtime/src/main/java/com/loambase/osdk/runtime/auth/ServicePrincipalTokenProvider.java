@@ -25,7 +25,6 @@ public final class ServicePrincipalTokenProvider implements TokenProvider {
     private final String clientId;
     private final String clientSecret;
     private final String scope;
-    private final String tenantId;
     private final long refreshMarginSeconds;
     private final boolean formEncoded;
     private final HttpTransport transport;
@@ -49,9 +48,6 @@ public final class ServicePrincipalTokenProvider implements TokenProvider {
         this.clientId = builder.clientId.trim();
         this.clientSecret = builder.clientSecret;
         this.scope = builder.scope;
-        this.tenantId = (builder.tenantId != null && !builder.tenantId.trim().isEmpty())
-                ? builder.tenantId.trim()
-                : null;
         this.refreshMarginSeconds = builder.refreshMarginSeconds;
         this.formEncoded = builder.formEncoded;
         this.transport = builder.transport != null ? builder.transport : new HttpUrlConnectionTransport();
@@ -65,10 +61,6 @@ public final class ServicePrincipalTokenProvider implements TokenProvider {
 
     public String getTokenEndpoint() {
         return tokenEndpoint;
-    }
-
-    public String getTenantId() {
-        return tenantId;
     }
 
     public boolean isFormEncoded() {
@@ -105,9 +97,6 @@ public final class ServicePrincipalTokenProvider implements TokenProvider {
         try {
             Map<String, String> headers = new LinkedHashMap<String, String>();
             headers.put("Accept", "application/json");
-            if (tenantId != null && !tenantId.isEmpty()) {
-                headers.put("X-Tenant-Id", tenantId);
-            }
             String body;
             if (formEncoded) {
                 headers.put("Content-Type", "application/x-www-form-urlencoded");
@@ -209,7 +198,6 @@ public final class ServicePrincipalTokenProvider implements TokenProvider {
         private String clientId;
         private String clientSecret;
         private String scope;
-        private String tenantId;
         private long refreshMarginSeconds = DEFAULT_REFRESH_MARGIN_SECONDS;
         private boolean formEncoded = true;
         private HttpTransport transport;
@@ -233,11 +221,6 @@ public final class ServicePrincipalTokenProvider implements TokenProvider {
 
         public Builder scope(String scope) {
             this.scope = scope;
-            return this;
-        }
-
-        public Builder tenantId(String tenantId) {
-            this.tenantId = tenantId;
             return this;
         }
 

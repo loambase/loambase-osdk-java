@@ -14,7 +14,6 @@ public class LoambaseOsdkProperties {
     private String baseUrl;
     private String token;
     private String workspaceId;
-    private String tenantId;
     private int connectTimeoutMs = HttpUrlConnectionTransport.DEFAULT_CONNECT_TIMEOUT_MS;
     private int readTimeoutMs = HttpUrlConnectionTransport.DEFAULT_READ_TIMEOUT_MS;
     private String remoteFunctionSecret;
@@ -50,14 +49,6 @@ public class LoambaseOsdkProperties {
 
     public void setWorkspaceId(String workspaceId) {
         this.workspaceId = workspaceId;
-    }
-
-    public String getTenantId() {
-        return tenantId;
-    }
-
-    public void setTenantId(String tenantId) {
-        this.tenantId = tenantId;
     }
 
     public int getConnectTimeoutMs() {
@@ -96,7 +87,6 @@ public class LoambaseOsdkProperties {
         private String clientId;
         private String clientSecret;
         private String scope;
-        private String tenantId;
         private long refreshMarginSeconds = ServicePrincipalTokenProvider.DEFAULT_REFRESH_MARGIN_SECONDS;
         private boolean formEncoded = true;
 
@@ -130,14 +120,6 @@ public class LoambaseOsdkProperties {
 
         public void setScope(String scope) {
             this.scope = scope;
-        }
-
-        public String getTenantId() {
-            return tenantId;
-        }
-
-        public void setTenantId(String tenantId) {
-            this.tenantId = tenantId;
         }
 
         public long getRefreshMarginSeconds() {

@@ -57,7 +57,6 @@ public final class LoambaseClient {
     private final String baseUrl;
     private final TokenProvider tokenProvider;
     private final String workspaceId;
-    private final String tenantId;
     private final HttpTransport transport;
     private final ObjectMapper objectMapper;
     private final Map<String, String> extraHeaders;
@@ -85,7 +84,6 @@ public final class LoambaseClient {
         this.baseUrl = normalizedBase;
         this.tokenProvider = builder.tokenProvider;
         this.workspaceId = trimToNull(builder.workspaceId);
-        this.tenantId = trimToNull(builder.tenantId);
         this.transport = builder.transport != null
                 ? builder.transport
                 : new HttpUrlConnectionTransport(builder.connectTimeoutMs, builder.readTimeoutMs);
@@ -112,7 +110,7 @@ public final class LoambaseClient {
     /**
      * Constructs a {@link LoambaseClient} from standard environment variables ({@link System#getenv()}).
      *
-     * <p>Reads {@code LOAMBASE_BASE_URL}, {@code LOAMBASE_WORKSPACE_ID}, {@code LOAMBASE_TENANT_ID},
+     * <p>Reads {@code LOAMBASE_BASE_URL} and {@code LOAMBASE_WORKSPACE_ID},
      * preferring {@code LOAMBASE_CLIENT_ID} + {@code LOAMBASE_CLIENT_SECRET} (with optional
      * {@code LOAMBASE_TOKEN_URL}, defaulting to {@code <baseUrl>/api/v1/iam/oauth/token}), else {@code LOAMBASE_TOKEN}.</p>
      */
@@ -136,11 +134,9 @@ public final class LoambaseClient {
             normalizedBase = normalizedBase.substring(0, normalizedBase.length() - 1);
         }
 
-        String resolvedTenantId = trimToNull(env.get("LOAMBASE_TENANT_ID"));
         Builder builder = builder()
                 .baseUrl(normalizedBase)
-                .workspaceId(trimToNull(env.get("LOAMBASE_WORKSPACE_ID")))
-                .tenantId(resolvedTenantId);
+                .workspaceId(trimToNull(env.get("LOAMBASE_WORKSPACE_ID")));
 
         String clientId = trimToNull(env.get("LOAMBASE_CLIENT_ID"));
         String clientSecret = trimToNull(env.get("LOAMBASE_CLIENT_SECRET"));
@@ -152,8 +148,7 @@ public final class LoambaseClient {
             ServicePrincipalTokenProvider.Builder spBuilder = ServicePrincipalTokenProvider.builder()
                     .tokenEndpoint(tokenUrl)
                     .clientId(clientId)
-                    .clientSecret(clientSecret)
-                    .tenantId(resolvedTenantId);
+                    .clientSecret(clientSecret);
             String scope = trimToNull(env.get("LOAMBASE_OAUTH_SCOPE"));
             if (scope != null) {
                 spBuilder.scope(scope);
@@ -253,10 +248,6 @@ public final class LoambaseClient {
 
     public String getWorkspaceId() {
         return workspaceId;
-    }
-
-    public String getTenantId() {
-        return tenantId;
     }
 
     public ObjectMapper getObjectMapper() {
@@ -914,9 +905,6 @@ public final class LoambaseClient {
         if (workspaceId != null) {
             headers.put("X-Workspace-Id", workspaceId);
         }
-        if (tenantId != null) {
-            headers.put("X-Tenant-Id", tenantId);
-        }
         headers.putAll(extraHeaders);
         if (traceparentProvider != null && !hasNonEmptyHeaderIgnoreCase(headers, "traceparent")) {
             String tp = trimToNull(traceparentProvider.get());
@@ -1141,7 +1129,6 @@ public final class LoambaseClient {
         private String baseUrl;
         private TokenProvider tokenProvider;
         private String workspaceId;
-        private String tenantId;
         private HttpTransport transport;
         private int connectTimeoutMs = HttpUrlConnectionTransport.DEFAULT_CONNECT_TIMEOUT_MS;
         private int readTimeoutMs = HttpUrlConnectionTransport.DEFAULT_READ_TIMEOUT_MS;
@@ -1170,11 +1157,6 @@ public final class LoambaseClient {
 
         public Builder workspaceId(String workspaceId) {
             this.workspaceId = workspaceId;
-            return this;
-        }
-
-        public Builder tenantId(String tenantId) {
-            this.tenantId = tenantId;
             return this;
         }
 

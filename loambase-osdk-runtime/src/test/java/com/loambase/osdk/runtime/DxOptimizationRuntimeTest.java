@@ -610,13 +610,11 @@ class DxOptimizationRuntimeTest {
         Map<String, String> patEnv = new LinkedHashMap<String, String>();
         patEnv.put("LOAMBASE_BASE_URL", "https://api.loambase.test/");
         patEnv.put("LOAMBASE_WORKSPACE_ID", "ws_env");
-        patEnv.put("LOAMBASE_TENANT_ID", "tenant_env");
         patEnv.put("LOAMBASE_TOKEN", "pat_secret_123");
 
         LoambaseClient patClient = LoambaseClient.fromEnv(patEnv);
         assertEquals("https://api.loambase.test", patClient.getBaseUrl());
         assertEquals("ws_env", patClient.getWorkspaceId());
-        assertEquals("tenant_env", patClient.getTenantId());
         assertInstanceOf(PatTokenProvider.class, patClient.getTokenProvider());
         assertEquals("pat_secret_123", patClient.getTokenProvider().getToken());
 
@@ -628,7 +626,6 @@ class DxOptimizationRuntimeTest {
         assertInstanceOf(ServicePrincipalTokenProvider.class, spClient.getTokenProvider());
         ServicePrincipalTokenProvider spProvider = (ServicePrincipalTokenProvider) spClient.getTokenProvider();
         assertEquals("https://api.loambase.test/api/v1/iam/oauth/token", spProvider.getTokenEndpoint());
-        assertEquals("tenant_env", spProvider.getTenantId());
         assertTrue(spProvider.isFormEncoded());
 
         // Missing LOAMBASE_BASE_URL throws IllegalArgumentException
