@@ -78,10 +78,29 @@ jobs:
           echo "allow-loopback-pinentry" > "${GNUPGHOME}/gpg-agent.conf"
           echo "pinentry-mode loopback" > "${GNUPGHOME}/gpg.conf"
 
-          printf '%s' "${MAVEN_GPG_PRIVATE_KEY_BASE64}" | base64 --decode > "${SECRETS_DIR}/gpg.key"
-          chmod 600 "${SECRETS_DIR}/gpg.key"
+          python3 - "${SECRETS_DIR}/gpg.key" <<'PY'
+          import base64, os, sys
+
+          raw = os.environ["MAVEN_GPG_PRIVATE_KEY_BASE64"].strip()
+          out_path = sys.argv[1]
+          if "-----BEGIN PGP" in raw:
+              normalized = raw.replace(chr(92) + "n", chr(10))
+              data = (normalized + chr(10)).encode("utf-8")
+              print(f"[gpg] Detected ASCII-armored PGP key ({len(data)} bytes)")
+          else:
+              compact = "".join(raw.split())
+              pad = (-len(compact)) % 4
+              if pad:
+                  compact += "=" * pad
+              data = base64.b64decode(compact)
+              print(f"[gpg] Decoded Base64 PGP key ({len(data)} bytes)")
+          with open(out_path, "wb") as f:
+              f.write(data)
+          os.chmod(out_path, 0o600)
+          PY
           gpg --batch --import "${SECRETS_DIR}/gpg.key"
           rm -f "${SECRETS_DIR}/gpg.key"
+          gpg --list-secret-keys --keyid-format LONG
 
           SETTINGS_XML="${SECRETS_DIR}/settings.xml"
           python3 - "${SETTINGS_XML}" <<'PY'
